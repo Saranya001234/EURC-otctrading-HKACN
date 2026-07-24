@@ -10,7 +10,7 @@ import {IERC20} from "@openzeppelin/contracts/token/ERC20/IERC20.sol";
 import {SafeERC20} from "@openzeppelin/contracts/token/ERC20/utils/SafeERC20.sol";
 
 /**
- * @title OTCTrading
+ * @title EURC_otctrading
  * @dev Over-The-Counter trading contract for ERC20 tokens with configurable fees, whitelist, and counterparty tokens
  *
  * @notice IMPORTANT: This contract does NOT support fee-on-transfer tokens.
@@ -38,7 +38,7 @@ import {SafeERC20} from "@openzeppelin/contracts/token/ERC20/utils/SafeERC20.sol
  * publicly visible for the delay window, letting users revoke approvals and exit before it lands.
  * Storage is append-only across upgrades (enforced by the OpenZeppelin upgrades validator).
  */
-contract OTCTrading is
+contract EURC_otctrading is
     Initializable,
     AccessControlUpgradeable,
     ReentrancyGuardTransient,
@@ -173,17 +173,17 @@ contract OTCTrading is
         __AccessControl_init();
         __Pausable_init();
 
-        require(_baseToken != address(0), "OTCTrading: invalid base token");
-        require(_defaultCounterpartyToken != address(0), "OTCTrading: invalid counterparty token");
-        require(_defaultCounterpartyToken != _baseToken, "OTCTrading: counterparty is base token");
-        require(_feeRecipient != address(0), "OTCTrading: invalid fee recipient");
-        require(_admin != address(0), "OTCTrading: invalid admin");
+        require(_baseToken != address(0), "EURC_otctrading: invalid base token");
+        require(_defaultCounterpartyToken != address(0), "EURC_otctrading: invalid counterparty token");
+        require(_defaultCounterpartyToken != _baseToken, "EURC_otctrading: counterparty is base token");
+        require(_feeRecipient != address(0), "EURC_otctrading: invalid fee recipient");
+        require(_admin != address(0), "EURC_otctrading: invalid admin");
 
         // Validate economic parameters (mirror admin setters)
-        require(_makerFeeBps <= 1000, "OTCTrading: maker fee too high"); // Max 10%
-        require(_takerFeeBps <= 1000, "OTCTrading: taker fee too high"); // Max 10%
-        require(_minOrderSize > 0, "OTCTrading: invalid min order size");
-        require(_maxOrderSize == 0 || _maxOrderSize >= _minOrderSize, "OTCTrading: max below min");
+        require(_makerFeeBps <= 1000, "EURC_otctrading: maker fee too high"); // Max 10%
+        require(_takerFeeBps <= 1000, "EURC_otctrading: taker fee too high"); // Max 10%
+        require(_minOrderSize > 0, "EURC_otctrading: invalid min order size");
+        require(_maxOrderSize == 0 || _maxOrderSize >= _minOrderSize, "EURC_otctrading: max below min");
 
         baseToken = _baseToken;
         feeRecipient = _feeRecipient;
@@ -223,8 +223,8 @@ contract OTCTrading is
      * @param token Address of the counterparty token (address(0) for ETH)
      */
     function addCounterpartyToken(address token) external onlyRole(ADMIN_ROLE) {
-        require(token != baseToken, "OTCTrading: counterparty is base token");
-        require(!allowedCounterpartyTokens[token], "OTCTrading: token already allowed");
+        require(token != baseToken, "EURC_otctrading: counterparty is base token");
+        require(!allowedCounterpartyTokens[token], "EURC_otctrading: token already allowed");
         allowedCounterpartyTokens[token] = true;
         emit CounterpartyTokenAdded(token);
     }
@@ -234,7 +234,7 @@ contract OTCTrading is
      * @param token Address of the counterparty token
      */
     function removeCounterpartyToken(address token) external onlyRole(ADMIN_ROLE) {
-        require(allowedCounterpartyTokens[token], "OTCTrading: token not allowed");
+        require(allowedCounterpartyTokens[token], "EURC_otctrading: token not allowed");
         allowedCounterpartyTokens[token] = false;
         emit CounterpartyTokenRemoved(token);
     }
@@ -245,8 +245,8 @@ contract OTCTrading is
      * @param _takerFeeBps New taker fee in basis points
      */
     function updateFees(uint256 _makerFeeBps, uint256 _takerFeeBps) external onlyRole(ADMIN_ROLE) {
-        require(_makerFeeBps <= 1000, "OTCTrading: maker fee too high"); // Max 10%
-        require(_takerFeeBps <= 1000, "OTCTrading: taker fee too high"); // Max 10%
+        require(_makerFeeBps <= 1000, "EURC_otctrading: maker fee too high"); // Max 10%
+        require(_takerFeeBps <= 1000, "EURC_otctrading: taker fee too high"); // Max 10%
         makerFeeBps = _makerFeeBps;
         takerFeeBps = _takerFeeBps;
         emit FeesUpdated(_makerFeeBps, _takerFeeBps);
@@ -257,8 +257,8 @@ contract OTCTrading is
      * @param _minOrderSize New minimum order size
      */
     function updateMinOrderSize(uint256 _minOrderSize) external onlyRole(ADMIN_ROLE) {
-        require(_minOrderSize > 0, "OTCTrading: invalid min order size");
-        require(maxOrderSize == 0 || _minOrderSize <= maxOrderSize, "OTCTrading: min exceeds max");
+        require(_minOrderSize > 0, "EURC_otctrading: invalid min order size");
+        require(maxOrderSize == 0 || _minOrderSize <= maxOrderSize, "EURC_otctrading: min exceeds max");
         minOrderSize = _minOrderSize;
         emit MinOrderSizeUpdated(_minOrderSize);
     }
@@ -268,7 +268,7 @@ contract OTCTrading is
      * @param _maxOrderSize New maximum order size
      */
     function updateMaxOrderSize(uint256 _maxOrderSize) external onlyRole(ADMIN_ROLE) {
-        require(_maxOrderSize == 0 || _maxOrderSize >= minOrderSize, "OTCTrading: max below min");
+        require(_maxOrderSize == 0 || _maxOrderSize >= minOrderSize, "EURC_otctrading: max below min");
         maxOrderSize = _maxOrderSize;
         emit MaxOrderSizeUpdated(_maxOrderSize);
     }
@@ -296,8 +296,8 @@ contract OTCTrading is
      * @param account Address to add
      */
     function addToWhitelist(address account) external onlyRole(ADMIN_ROLE) {
-        require(account != address(0), "OTCTrading: invalid account");
-        require(!whitelist[account], "OTCTrading: already whitelisted");
+        require(account != address(0), "EURC_otctrading: invalid account");
+        require(!whitelist[account], "EURC_otctrading: already whitelisted");
         whitelist[account] = true;
         emit WhitelistAdded(account);
     }
@@ -307,7 +307,7 @@ contract OTCTrading is
      * @param account Address to remove
      */
     function removeFromWhitelist(address account) external onlyRole(ADMIN_ROLE) {
-        require(whitelist[account], "OTCTrading: not whitelisted");
+        require(whitelist[account], "EURC_otctrading: not whitelisted");
         whitelist[account] = false;
         emit WhitelistRemoved(account);
     }
@@ -318,7 +318,7 @@ contract OTCTrading is
      */
     function batchAddToWhitelist(address[] calldata accounts) external onlyRole(ADMIN_ROLE) {
         for (uint256 i = 0; i < accounts.length; i++) {
-            require(accounts[i] != address(0), "OTCTrading: invalid account");
+            require(accounts[i] != address(0), "EURC_otctrading: invalid account");
             if (!whitelist[accounts[i]]) {
                 whitelist[accounts[i]] = true;
                 emit WhitelistAdded(accounts[i]);
@@ -344,7 +344,7 @@ contract OTCTrading is
      * @param _feeRecipient New fee recipient address
      */
     function updateFeeRecipient(address _feeRecipient) external onlyRole(ADMIN_ROLE) {
-        require(_feeRecipient != address(0), "OTCTrading: invalid fee recipient");
+        require(_feeRecipient != address(0), "EURC_otctrading: invalid fee recipient");
         feeRecipient = _feeRecipient;
         emit FeeRecipientUpdated(_feeRecipient);
     }
@@ -374,7 +374,7 @@ contract OTCTrading is
      */
     function adminCancelOrder(uint256 orderId) external nonReentrant onlyRole(ADMIN_ROLE) {
         Order storage order = orders[orderId];
-        require(order.isActive, "OTCTrading: order not active");
+        require(order.isActive, "EURC_otctrading: order not active");
         address maker = order.maker;
         order.isActive = false;
         emit OrderAdminCancelled(orderId, maker, msg.sender);
@@ -432,19 +432,19 @@ contract OTCTrading is
     ) external payable nonReentrant whenNotPaused returns (uint256 orderId) {
         // Check whitelist requirement
         if (requireWhitelist) {
-            require(whitelist[msg.sender], "OTCTrading: not whitelisted");
+            require(whitelist[msg.sender], "EURC_otctrading: not whitelisted");
         }
 
         // Validate inputs
-        require(allowedCounterpartyTokens[counterpartyToken], "OTCTrading: counterparty token not allowed");
-        require(baseTokenAmount >= minOrderSize, "OTCTrading: order size below minimum");
-        require(maxOrderSize == 0 || baseTokenAmount <= maxOrderSize, "OTCTrading: order size above maximum");
-        require(counterpartyTokenAmount > 0, "OTCTrading: invalid counterparty amount");
+        require(allowedCounterpartyTokens[counterpartyToken], "EURC_otctrading: counterparty token not allowed");
+        require(baseTokenAmount >= minOrderSize, "EURC_otctrading: order size below minimum");
+        require(maxOrderSize == 0 || baseTokenAmount <= maxOrderSize, "EURC_otctrading: order size above maximum");
+        require(counterpartyTokenAmount > 0, "EURC_otctrading: invalid counterparty amount");
 
         // Price validation: prevent zero-price or extremely skewed prices
         // Price must be reasonable (not zero and not more than 10^18 ratio)
-        require(counterpartyTokenAmount * 1e18 / baseTokenAmount >= 1, "OTCTrading: price too low");
-        require(counterpartyTokenAmount * 1e18 / baseTokenAmount <= 1e36, "OTCTrading: price too high");
+        require(counterpartyTokenAmount * 1e18 / baseTokenAmount >= 1, "EURC_otctrading: price too low");
+        require(counterpartyTokenAmount * 1e18 / baseTokenAmount <= 1e36, "EURC_otctrading: price too high");
 
         // What the maker must put up: base tokens (SELL), or the counterparty amount plus the maker
         // fee (BUY). The maker bears the maker fee; the taker bears the taker fee at fill time.
@@ -454,13 +454,13 @@ contract OTCTrading is
         uint256 escrow = 0;
         if (orderType == OrderType.BUY && _isETH(counterpartyToken)) {
             // Only escrowed case: ETH must be pre-funded, it cannot be pulled at fill time.
-            require(msg.value == fundAmount, "OTCTrading: incorrect ETH amount");
+            require(msg.value == fundAmount, "EURC_otctrading: incorrect ETH amount");
             escrow = msg.value;
         } else {
             // Allowance-backed: nothing is deposited, so no ETH may be sent.
-            require(msg.value == 0, "OTCTrading: ETH not needed");
-            require(IERC20(fundToken).allowance(msg.sender, address(this)) >= fundAmount, "OTCTrading: approve first");
-            require(IERC20(fundToken).balanceOf(msg.sender) >= fundAmount, "OTCTrading: insufficient balance");
+            require(msg.value == 0, "EURC_otctrading: ETH not needed");
+            require(IERC20(fundToken).allowance(msg.sender, address(this)) >= fundAmount, "EURC_otctrading: approve first");
+            require(IERC20(fundToken).balanceOf(msg.sender) >= fundAmount, "EURC_otctrading: insufficient balance");
         }
 
         // Calculate expiration
@@ -507,19 +507,19 @@ contract OTCTrading is
      */
     function fillOrder(uint256 orderId, uint256 baseTokenAmount) external payable nonReentrant whenNotPaused {
         Order storage order = orders[orderId];
-        require(order.isActive, "OTCTrading: order not active");
+        require(order.isActive, "EURC_otctrading: order not active");
 
         // Check whitelist requirement for BOTH sides: a de-whitelisted maker's resting orders must
         // stop trading, not just be barred from creating new ones.
         if (requireWhitelist) {
-            require(whitelist[msg.sender], "OTCTrading: not whitelisted");
-            require(whitelist[order.maker], "OTCTrading: maker not whitelisted");
+            require(whitelist[msg.sender], "EURC_otctrading: not whitelisted");
+            require(whitelist[order.maker], "EURC_otctrading: maker not whitelisted");
         }
 
-        require(order.expiresAt == 0 || block.timestamp < order.expiresAt, "OTCTrading: order expired");
-        require(order.maker != msg.sender, "OTCTrading: cannot fill own order");
-        require(baseTokenAmount > 0, "OTCTrading: invalid fill amount");
-        require(order.filledAmount + baseTokenAmount <= order.baseTokenAmount, "OTCTrading: exceeds order size");
+        require(order.expiresAt == 0 || block.timestamp < order.expiresAt, "EURC_otctrading: order expired");
+        require(order.maker != msg.sender, "EURC_otctrading: cannot fill own order");
+        require(baseTokenAmount > 0, "EURC_otctrading: invalid fill amount");
+        require(order.filledAmount + baseTokenAmount <= order.baseTokenAmount, "EURC_otctrading: exceeds order size");
 
         // Calculate counterparty token amount based on order price
         // Note: Division rounds down, which may cause minimal precision loss for very small amounts
@@ -528,7 +528,7 @@ contract OTCTrading is
 
         // Reject fills whose settlement rounds down to zero counterparty tokens.
         // Without this, a taker could repeatedly claim base tokens while paying nothing.
-        require(counterpartyTokenAmount > 0, "OTCTrading: amount rounds to zero");
+        require(counterpartyTokenAmount > 0, "EURC_otctrading: amount rounds to zero");
 
         // Fees use the order's snapshotted rates. The maker always bears the maker fee and the taker
         // the taker fee, in both directions.
@@ -543,9 +543,9 @@ contract OTCTrading is
         // The taker only ever SENDS ETH when buying base off a SELL order priced in ETH.
         uint256 takerOwes = counterpartyTokenAmount + takerFee;
         if (isEth && isSell) {
-            require(msg.value >= takerOwes, "OTCTrading: insufficient ETH sent");
+            require(msg.value >= takerOwes, "EURC_otctrading: insufficient ETH sent");
         } else {
-            require(msg.value == 0, "OTCTrading: ETH not needed");
+            require(msg.value == 0, "EURC_otctrading: ETH not needed");
         }
 
         // ---- Effects: finish all state writes before any transfer or call ----
@@ -613,8 +613,8 @@ contract OTCTrading is
      */
     function cancelOrder(uint256 orderId) external nonReentrant {
         Order storage order = orders[orderId];
-        require(order.maker == msg.sender, "OTCTrading: not order maker");
-        require(order.isActive, "OTCTrading: order not active");
+        require(order.maker == msg.sender, "EURC_otctrading: not order maker");
+        require(order.isActive, "EURC_otctrading: order not active");
 
         order.isActive = false;
 
@@ -667,7 +667,7 @@ contract OTCTrading is
      */
     function withdraw() external nonReentrant {
         uint256 amount = pendingWithdrawals[msg.sender];
-        require(amount > 0, "OTCTrading: nothing to withdraw");
+        require(amount > 0, "EURC_otctrading: nothing to withdraw");
         pendingWithdrawals[msg.sender] = 0;
         emit Withdrawn(msg.sender, amount);
         _sendETH(msg.sender, amount);
@@ -758,7 +758,7 @@ contract OTCTrading is
         view
         returns (uint256[] memory orderIds, uint256 total)
     {
-        require(limit > 0 && limit <= 100, "OTCTrading: invalid limit");
+        require(limit > 0 && limit <= 100, "EURC_otctrading: invalid limit");
 
         // Count total active orders
         uint256 count = 0;
@@ -800,7 +800,7 @@ contract OTCTrading is
         view
         returns (uint256[] memory orderIds)
     {
-        require(limit > 0 && limit <= 100, "OTCTrading: invalid limit");
+        require(limit > 0 && limit <= 100, "EURC_otctrading: invalid limit");
 
         uint256[] memory tempOrders = new uint256[](limit);
         uint256 count = 0;
@@ -836,7 +836,7 @@ contract OTCTrading is
             return;
         }
         (bool success,) = payable(to).call{value: amount}("");
-        require(success, "OTCTrading: ETH transfer failed");
+        require(success, "EURC_otctrading: ETH transfer failed");
     }
 
     /**
